@@ -47,7 +47,7 @@ def test_needs_a_key_and_reads_env(monkeypatch):
     env = Framera()
     assert env.base_url == "https://api.framera.ai"
     assert not hasattr(Framera(api_key=KEY), "mode")  # the client has no key mode
-    assert framera.__version__ == "1.0.0"
+    assert framera.__version__ == "1.0.1"
 
 
 def test_models_list_returns_every_group_with_real_pricing(client, fake):
@@ -62,7 +62,7 @@ def test_models_list_returns_every_group_with_real_pricing(client, fake):
     assert models["audio"][0]["pricing"]["per1000Characters"] == 0.13
     assert models["swap"][0]["maxDurationSeconds"] == 14
     assert fake.last.headers["authorization"] == f"Bearer {KEY}"
-    assert fake.last.headers["user-agent"] == "framera-python/1.0.0"
+    assert fake.last.headers["user-agent"] == "framera-python/1.0.1"
     assert fake.last.method == "GET"
     assert str(fake.last.url) == f"{BASE}/v1/models"
 
