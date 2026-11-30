@@ -114,25 +114,40 @@ Wherever a request takes a file (`image`, `audio`, `video`, `mask`, referencesâ€
 
 ## Everything you can call
 
-| Call | Endpoint |
-| --- | --- |
-| `models.list()` | `GET /v1/models`: every model by product, its settings and `pricing` |
-| `quotes.create(product, operation=None, *, body=None, **params)` | `POST /v1/quotes`: the price of any request, without starting it |
-| `quotes.video(...)`, `quotes.image(...)` | `POST /v1/quotes/video`, `/v1/quotes/image` (older shortcuts) |
-| `videos.create(...)` | `POST /v1/videos`: text-to-video or image-to-video |
-| `avatars.create(...)` | `POST /v1/avatars`: a photo that talks |
-| `ugc.create(...)` | `POST /v1/ugc`: a UGC-style product ad, script included |
-| `images.create(...)` | `POST /v1/images` |
-| `tools.upscale(...)`, `tools.remove_background(...)`, `tools.inpaint(...)` | `POST /v1/tools/upscale`, `/remove-background`, `/inpaint` |
-| `audio.speech(...)`, `audio.voice_change(...)`, `audio.translate(...)` | `POST /v1/audio/speech`, `/voice-change`, `/translate` |
-| `swap.create(...)` | `POST /v1/swap`: put a person into a video |
-| `uploads.create(...)`, `uploads.upload(file)` | `POST /v1/uploads` + the signed PUT |
-| `jobs.get(id)`, `jobs.list(...)`, `jobs.wait(id)`, `jobs.cancel(id)` | `GET /v1/jobs/:id`, `GET /v1/jobs`, polling, `POST /v1/jobs/:id/cancel` |
-| `balance.get()` | `GET /v1/balance` |
-| `webhook_endpoints.create/list/get/update/delete/roll_secret` | `/v1/webhook-endpoints[/:id][/roll-secret]` |
-| `events.list(...)`, `events.get(id)` | `GET /v1/events`, `GET /v1/events/:id` |
-| `webhooks.secret()` | `GET /v1/webhook-secret`: the account secret for per-request `webhook_url` deliveries |
-| `framera.webhooks.verify(body, header, secret)` | checks a webhook and returns the event |
+- `models.list()`  
+  `GET /v1/models`: every model by product, its settings and `pricing`
+- `quotes.create(product, operation=None, *, body=None, **params)`  
+  `POST /v1/quotes`: the price of any request, without starting it
+- `quotes.video(...)`, `quotes.image(...)`  
+  `POST /v1/quotes/video`, `/v1/quotes/image` (older shortcuts)
+- `videos.create(...)`  
+  `POST /v1/videos`: text-to-video or image-to-video
+- `avatars.create(...)`  
+  `POST /v1/avatars`: a photo that talks
+- `ugc.create(...)`  
+  `POST /v1/ugc`: a UGC-style product ad, script included
+- `images.create(...)`  
+  `POST /v1/images`
+- `tools.upscale(...)`, `tools.remove_background(...)`, `tools.inpaint(...)`  
+  `POST /v1/tools/upscale`, `/remove-background`, `/inpaint`
+- `audio.speech(...)`, `audio.voice_change(...)`, `audio.translate(...)`  
+  `POST /v1/audio/speech`, `/voice-change`, `/translate`
+- `swap.create(...)`  
+  `POST /v1/swap`: put a person into a video
+- `uploads.create(...)`, `uploads.upload(file)`  
+  `POST /v1/uploads` + the signed PUT
+- `jobs.get(id)`, `jobs.list(...)`, `jobs.wait(id)`, `jobs.cancel(id)`  
+  `GET /v1/jobs/:id`, `GET /v1/jobs`, polling, `POST /v1/jobs/:id/cancel`
+- `balance.get()`  
+  `GET /v1/balance`
+- `webhook_endpoints.create/list/get/update/delete/roll_secret`  
+  `/v1/webhook-endpoints[/:id][/roll-secret]`
+- `events.list(...)`, `events.get(id)`  
+  `GET /v1/events`, `GET /v1/events/:id`
+- `webhooks.secret()`  
+  `GET /v1/webhook-secret`: the account secret for per-request `webhook_url` deliveries
+- `framera.webhooks.verify(body, header, secret)`  
+  checks a webhook and returns the event
 
 ## The job object
 
@@ -437,21 +452,32 @@ event = client.events.get("evt_â€¦")
 
 Every failed call raises a `framera.FrameraError` subclass with `status`, `code`, `message` and `details` (`None` when there are none):
 
-| Class | Status | `code` | What to do |
-| --- | --- | --- | --- |
-| `InvalidRequestError` | 400 | `invalid_request` | Fix the request: `message` says what, `details["issues"]` lists the fields |
-| `AuthenticationError` | 401 | `unauthorized` | Check the key (also raised as `missing_api_key` when none is set) |
-| `InsufficientBalanceError` | 402 | `insufficient_balance` | Top up or turn on auto-recharge; `details` has `required` and `available` |
-| `PermissionDeniedError` | 403 | `permission_denied` | `err.reason`: `key_permission`, `key_monthly_limit`, `monthly_limit` or `ip_not_allowed` |
-| `NotFoundError` | 404 | `not_found` | No such job, endpoint or event on your account |
-| `IdempotencyConflictError` (a `ConflictError`) | 409 | `idempotency_conflict` | The key was used before with a different request, or that request is still running |
-| `JobNotCancellableError` (a `ConflictError`) | 409 | `job_not_cancellable` | The job is no longer queued |
-| `ContentRefusedError` | 422 | `content_refused` | The request breaks the use rules |
-| `RateLimitError` | 429 | `rate_limited` | Slow down; `err.retry_after` is in seconds |
-| `ModelPausedError` | 503 | `model_paused` | Try again shortly or pick another model |
-| `ServerError` | 500, 503 | `server_error` | A problem on our side, safe to retry |
-| `APIConnectionError` / `APITimeoutError` | 0 | `network_error` / `timeout` | No answer came back |
-| `WaitTimeoutError` | 0 | `wait_timeout` | `jobs.wait` gave up; `err.job` is the last state |
+- **`InvalidRequestError`**: status 400, code `invalid_request`  
+  Fix the request: `message` says what, `details["issues"]` lists the fields
+- **`AuthenticationError`**: status 401, code `unauthorized`  
+  Check the key (also raised as `missing_api_key` when none is set)
+- **`InsufficientBalanceError`**: status 402, code `insufficient_balance`  
+  Top up or turn on auto-recharge; `details` has `required` and `available`
+- **`PermissionDeniedError`**: status 403, code `permission_denied`  
+  `err.reason`: `key_permission`, `key_monthly_limit`, `monthly_limit` or `ip_not_allowed`
+- **`NotFoundError`**: status 404, code `not_found`  
+  No such job, endpoint or event on your account
+- **`IdempotencyConflictError` (a `ConflictError`)**: status 409, code `idempotency_conflict`  
+  The key was used before with a different request, or that request is still running
+- **`JobNotCancellableError` (a `ConflictError`)**: status 409, code `job_not_cancellable`  
+  The job is no longer queued
+- **`ContentRefusedError`**: status 422, code `content_refused`  
+  The request breaks the use rules
+- **`RateLimitError`**: status 429, code `rate_limited`  
+  Slow down; `err.retry_after` is in seconds
+- **`ModelPausedError`**: status 503, code `model_paused`  
+  Try again shortly or pick another model
+- **`ServerError`**: status 500, 503, code `server_error`  
+  A problem on our side, safe to retry
+- **`APIConnectionError` / `APITimeoutError`**: status 0, code `network_error` / `timeout`  
+  No answer came back
+- **`WaitTimeoutError`**: status 0, code `wait_timeout`  
+  `jobs.wait` gave up; `err.job` is the last state
 
 `WebhookVerificationError` (a `ValueError`) is raised by `webhooks.verify`.
 
