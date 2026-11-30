@@ -496,7 +496,7 @@ The tests run against a fake API (httpx `MockTransport`) and a small local `http
 
 ## Use rules
 
-Content made through the API follows the [Framera terms](https://framera.ai/terms), and the apps you build on it must pass these rules on to your users. No sexual content, no terrorist propaganda, no self-harm content, and no real people shown in a sexual or deceptive way.
+Content made through the API follows the [Framera terms](https://framera.ai/legal/terms), and the apps you build on it must pass these rules on to your users. No sexual content, no terrorist propaganda, no self-harm content, and no real people shown in a sexual or deceptive way.
 
 ## Licence
 
