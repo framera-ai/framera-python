@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 authors = [{ name = "Framera AI" }]
-keywords = ["framera", "ai video", "video generation", "text to video", "image to video", "ai avatar", "ugc", "sdk"]
+keywords = ["framera", "ai", "generative ai", "ai video", "ai video generator", "video generation", "text to video", "image to video", "ai avatar", "lipsync", "ugc", "ai film", "video api", "sdk"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",

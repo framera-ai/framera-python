@@ -75,7 +75,7 @@ def test_models_quotes_balance_async(make_async_client, fake):
     assert tool["operation"] == "remove-background"
     assert fake.calls[4].body == {"product": "tool", "operation": "remove-background", "body": {"image": "upload_1"}}
     assert balance["held"] == 7.85
-    assert fake.calls[0].headers["user-agent"] == "framera-python/1.0.1"
+    assert fake.calls[0].headers["user-agent"] == "framera-python/1.0.2"
 
 
 def test_retries_keep_the_idempotency_key_async(make_async_client, fake, sleeps):
