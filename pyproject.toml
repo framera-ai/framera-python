@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "framera"
+dynamic = ["version"]
+description = "Framera API for Python: AI films, avatar videos, UGC ads, images, audio, tools and swaps from your own app."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Framera AI" }]
+keywords = ["framera", "ai video", "video generation", "text to video", "image to video", "ai avatar", "ugc", "sdk"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+  "Framework :: AsyncIO",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+]
+dependencies = ["httpx>=0.23,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://developer.framera.ai"
+Documentation = "https://developer.framera.ai/sdks"
+Repository = "https://github.com/framera-ai/framera-python"
+Issues = "https://github.com/framera-ai/framera-python/issues"
+
+[tool.hatch.version]
+path = "src/framera/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/framera"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/framera", "tests", "README.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
