@@ -1,6 +1,33 @@
-# Framera Python SDK
+<p align="center">
+  <a href="https://developer.framera.ai"><img src="https://raw.githubusercontent.com/framera-ai/framera-python/main/.github/assets/framera-api-banner-python.jpg" alt="Framera AI: finished AI films from one API call" width="100%"></a>
+</p>
 
-The official Python client for the [Framera API](https://developer.framera.ai): films with dialogue, sound and music from one prompt, talking avatars, UGC product ads, images, voice and translation, image tools and face swaps, all paid per request from one balance.
+<p align="center">
+  <a href="https://pypi.org/project/framera/"><img src="https://img.shields.io/pypi/v/framera?label=pypi&color=d2ff3c&labelColor=0b0b0c" alt="PyPI version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-d2ff3c?labelColor=0b0b0c" alt="MIT licence"></a>
+  <a href="https://developer.framera.ai/docs"><img src="https://img.shields.io/badge/docs-developer.framera.ai-d2ff3c?labelColor=0b0b0c" alt="Docs"></a>
+</p>
+
+# Framera AI for Python
+
+**Finished AI films from one API call.** Framera AI turns a prompt into a complete film of up to one minute, with scenes, dialogue, sound and music, in 720p or 1080p. Not a few seconds of raw clip: a finished film, ready to use.
+
+**Highest quality, lowest price.** You pay per request from a prepaid balance, with no plans and no seats, and a request that fails is never charged. See every price at [developer.framera.ai/pricing](https://developer.framera.ai/pricing).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/framera-ai/framera-python/main/.github/assets/framera-api-products.jpg" alt="Everything you can make with the Framera AI API: films, picture to video, talking avatars, UGC ads, images, voice and audio, swap and image tools" width="100%">
+</p>
+
+| What you can make | What it does |
+|---|---|
+| **Films** | Up to a minute from one prompt, with dialogue, sound and music |
+| **Picture to video** | Bring any image to life, with an optional last frame |
+| **Talking avatars** | A photo and a script or voice, lips in sync |
+| **UGC ads** | Product ads with the script written for you |
+| **Images** | Leading image models in one call |
+| **Voice and audio** | Text to speech, voice changer and translation |
+| **Swap** | Put a person into any video clip |
+| **Image tools** | Upscale, remove backgrounds and inpaint |
 
 ```bash
 pip install framera
