@@ -6,6 +6,7 @@
   <a href="https://pypi.org/project/framera/"><img src="https://img.shields.io/pypi/v/framera?label=pypi&color=d2ff3c&labelColor=0b0b0c" alt="PyPI version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-d2ff3c?labelColor=0b0b0c" alt="MIT licence"></a>
   <a href="https://developer.framera.ai/docs"><img src="https://img.shields.io/badge/docs-developer.framera.ai-d2ff3c?labelColor=0b0b0c" alt="Docs"></a>
+  <a href="https://www.postman.com/framera-ai-8225569/framera-ai/collection/60662239-1d27c93f-f556-44f2-b090-8126cdaba95e"><img src="https://run.pstmn.io/button.svg" alt="Run in Postman" height="20"></a>
 </p>
 
 # Framera AI for Python
