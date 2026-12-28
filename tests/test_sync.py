@@ -13,6 +13,7 @@ from framera import (
     AuthenticationError,
     ConflictError,
     ContentRefusedError,
+    FeatureRemovedError,
     Framera,
     FrameraError,
     IdempotencyConflictError,
@@ -47,7 +48,7 @@ def test_needs_a_key_and_reads_env(monkeypatch):
     env = Framera()
     assert env.base_url == "https://api.framera.ai"
     assert not hasattr(Framera(api_key=KEY), "mode")  # the client has no key mode
-    assert framera.__version__ == "1.0.3"
+    assert framera.__version__ == "1.1.0"
 
 
 def test_models_list_returns_every_group_with_real_pricing(client, fake):
@@ -57,12 +58,12 @@ def test_models_list_returns_every_group_with_real_pricing(client, fake):
     assert models["video"][0]["pricing"]["perSecond"]["720p"] == 0.131
     assert models["avatar"][0]["pricing"]["minBilledSeconds"] == 10
     assert models["image"][0]["pricing"]["perImage"]["1k"] == 0.2
-    assert [t["id"] for t in models["tool"]] == ["upscale", "remove-background", "inpaint"]
-    assert [a["operation"] for a in models["audio"]] == ["speech", "voice-change", "translate"]
-    assert models["audio"][0]["pricing"]["per1000Characters"] == 0.13
+    assert [t["id"] for t in models["tool"]] == ["upscale", "remove-background"]
+    assert models["audio"] == []  # audio is no longer offered
+    assert "endImageMaxSeconds" not in models["video"][0]
     assert models["swap"][0]["maxDurationSeconds"] == 14
     assert fake.last.headers["authorization"] == f"Bearer {KEY}"
-    assert fake.last.headers["user-agent"] == "framera-python/1.0.3"
+    assert fake.last.headers["user-agent"] == "framera-python/1.1.0"
     assert fake.last.method == "GET"
     assert str(fake.last.url) == f"{BASE}/v1/models"
 
@@ -86,9 +87,6 @@ def test_quotes_create_with_product_and_operation(client, fake):
     tool = client.quotes.create("tool", "upscale", image="upload_1", factor=4, width=1024, height=1024)
     assert tool["operation"] == "upscale"
     assert fake.last.body == {"product": "tool", "operation": "upscale", "body": {"image": "upload_1", "factor": 4, "width": 1024, "height": 1024}}
-    audio = client.quotes.create("audio", operation="voice-change", audio="upload_1", voice="Rachel", duration_seconds=30)
-    assert audio["model"] == "voice-change"
-    assert fake.last.body == {"product": "audio", "operation": "voice-change", "body": {"audio": "upload_1", "voice": "Rachel", "durationSeconds": 30}}
     with pytest.raises(InvalidRequestError):
         client.quotes.create("tool", image="upload_1")
 
@@ -120,12 +118,10 @@ def test_legacy_quote_helpers(client, fake):
 CREATES = [
     (
         "videos.create",
-        lambda c: c.videos.create(
-            prompt="p", duration_seconds=5, image="upload_1", end_image="https://x/end.png",
-        ),
+        lambda c: c.videos.create(prompt="p", duration_seconds=5, image="upload_1"),
         "/v1/videos",
         "video",
-        {"prompt": "p", "durationSeconds": 5, "image": "upload_1", "endImage": "https://x/end.png"},
+        {"prompt": "p", "durationSeconds": 5, "image": "upload_1"},
     ),
     (
         "avatars.create",
@@ -156,28 +152,6 @@ CREATES = [
     ),
     ("tools.upscale", lambda c: c.tools.upscale(image="upload_1", factor=4), "/v1/tools/upscale", "tool", {"image": "upload_1", "factor": 4}),
     ("tools.remove_background", lambda c: c.tools.remove_background(image="upload_1"), "/v1/tools/remove-background", "tool", {"image": "upload_1"}),
-    (
-        "tools.inpaint",
-        lambda c: c.tools.inpaint(image="upload_1", mask="upload_2", prompt="a hat", count=2),
-        "/v1/tools/inpaint",
-        "tool",
-        {"image": "upload_1", "mask": "upload_2", "prompt": "a hat", "count": 2},
-    ),
-    (
-        "audio.speech",
-        lambda c: c.audio.speech(text="Hi", voice="English_expressive_narrator", language="en", emotion="happy", speed=1.1),
-        "/v1/audio/speech",
-        "audio",
-        {"text": "Hi", "voice": "English_expressive_narrator", "language": "en", "emotion": "happy", "speed": 1.1},
-    ),
-    ("audio.voice_change", lambda c: c.audio.voice_change(audio="upload_1", voice="Rachel"), "/v1/audio/voice-change", "audio", {"audio": "upload_1", "voice": "Rachel"}),
-    (
-        "audio.translate",
-        lambda c: c.audio.translate(video="upload_1", target_language="es", voice="v"),
-        "/v1/audio/translate",
-        "audio",
-        {"video": "upload_1", "targetLanguage": "es", "voice": "v"},
-    ),
     ("swap.create", lambda c: c.swap.create(video="upload_1", image="upload_2"), "/v1/swap", "swap", {"video": "upload_1", "image": "upload_2"}),
 ]
 
@@ -195,7 +169,7 @@ def test_every_create(client, fake, name, call, path, type_, body):
     assert fake.last.body == body
     assert UUID.match(fake.last.headers["idempotency-key"])
     assert fake.last.headers["content-type"] == "application/json"
-    operation = path.rsplit("/", 1)[-1] if path.startswith(("/v1/tools/", "/v1/audio/")) else None
+    operation = path.rsplit("/", 1)[-1] if path.startswith("/v1/tools/") else None
     assert job.get("operation") == operation
 
 
@@ -213,18 +187,38 @@ def test_video_references_webhook_url_metadata_and_extra_body(client, fake):
     assert "webhookUrl" not in job
 
 
-def test_ugc_script_and_translate_fields(client):
+def test_ugc_script_field(client):
     assert client.ugc.create(product={"name": "Mug", "images": ["upload_1"]})["script"] == "Hi, try this."
-    t = client.audio.translate(audio="upload_1", target_language="es")
-    assert (t["transcript"], t["translation"], t["sourceLanguage"], t["durationSeconds"]) == ("Hello and welcome to the show.", "Hola.", "English", 12)
-    assert t["operation"] == "translate"
+
+
+def test_avatar_preset_voices_from_models(client, fake):
+    voices = client.models.list()["avatar"][0]["voices"]
+    assert voices[0] == {"id": "English_expressive_narrator", "name": "Expressive Narrator", "language": "English"}
+    assert all(set(v) == {"id", "name", "language"} for v in voices)
+    spanish = next(v for v in voices if v["language"] == "Spanish")
+    job = client.avatars.create(image="upload_1", script="Hola y bienvenidos.", voice=spanish["id"], language=spanish["language"])
+    assert fake.last.path == "/v1/avatars"
+    assert fake.last.body == {"image": "upload_1", "script": "Hola y bienvenidos.", "voice": "Spanish_SereneWoman", "language": "Spanish"}
+    assert job["voice"] == "Spanish_SereneWoman"
+
+
+def test_removed_features_are_gone_and_answer_410(client, fake):
+    assert not hasattr(client, "audio")
+    assert not hasattr(client.tools, "inpaint")
+    with pytest.raises(TypeError):
+        client.videos.create(prompt="p", duration_seconds=5, image="upload_1", end_image="https://x/end.png")  # type: ignore[call-arg]
+    with pytest.raises(FeatureRemovedError) as info:
+        client.quotes.create("tool", "inpaint", image="upload_1", mask="upload_2", prompt="x")  # type: ignore[arg-type]
+    assert (info.value.status, info.value.code) == (410, "feature_removed")
+    assert make_error(410, None, "gone").__class__ is FeatureRemovedError
+    assert make_error(410, "feature_removed", "gone").code == "feature_removed"
 
 
 def test_quote_only_sizes_are_sent(client, fake):
     client.avatars.create(image="upload_1", audio="upload_2", duration_seconds=30)
     assert fake.last.body == {"image": "upload_1", "audio": "upload_2", "durationSeconds": 30}
-    client.tools.inpaint(image="upload_1", mask="upload_2", prompt="x", width=800, height=600)
-    assert fake.last.body == {"image": "upload_1", "mask": "upload_2", "prompt": "x", "width": 800, "height": 600}
+    client.tools.upscale(image="upload_1", width=800, height=600)
+    assert fake.last.body == {"image": "upload_1", "width": 800, "height": 600}
     client.swap.create(video="upload_1", image="upload_2", duration_seconds=8)
     assert fake.last.body["durationSeconds"] == 8
 

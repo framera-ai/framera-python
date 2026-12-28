@@ -27,11 +27,15 @@ CREATE_ROUTES = {
     "/v1/images": ("image", None),
     "/v1/tools/upscale": ("tool", "upscale"),
     "/v1/tools/remove-background": ("tool", "remove-background"),
-    "/v1/tools/inpaint": ("tool", "inpaint"),
-    "/v1/audio/speech": ("audio", "speech"),
-    "/v1/audio/voice-change": ("audio", "voice-change"),
-    "/v1/audio/translate": ("audio", "translate"),
     "/v1/swap": ("swap", None),
+}
+
+# Withdrawn on 2026-12-26: creates and quotes answer 410 ``feature_removed``.
+REMOVED_ROUTES = {
+    "/v1/tools/inpaint": "inpaint",
+    "/v1/audio/speech": "speech",
+    "/v1/audio/voice-change": "voice-change",
+    "/v1/audio/translate": "translate",
 }
 
 OUTPUT_URLS = {
@@ -89,7 +93,7 @@ MODELS = {
         {
             "id": "odyssey-1-ultra", "object": "model", "type": "video", "name": "Odyssey 1 Ultra",
             "modes": ["text-to-video", "image-to-video"], "resolutions": ["480p", "720p", "1080p"],
-            "aspectRatios": ["16:9", "9:16"], "durations": [5, 10, 60], "maxDurationSeconds": 60, "endImageMaxSeconds": 15,
+            "aspectRatios": ["16:9", "9:16"], "durations": [5, 10, 60], "maxDurationSeconds": 60,
             "sound": True, "references": {"images": 4, "clips": 3, "voices": 3}, "paused": False,
             "pricing": {
                 "currency": "usd", "unit": "second", "perSecond": {"480p": 0.063, "720p": 0.131, "1080p": 0.212},
@@ -101,6 +105,7 @@ MODELS = {
         {
             "id": "odyssey-avatar", "object": "model", "type": "avatar", "name": "Odyssey Avatar", "resolutions": ["720p", "1080p"],
             "maxDurationSeconds": 60, "minBilledSeconds": 10, "music": True, "paused": False,
+            "voices": [{"id": "English_expressive_narrator", "name": "Expressive Narrator", "language": "English"}, {"id": "Spanish_SereneWoman", "name": "Serene Woman", "language": "Spanish"}],
             "pricing": {"currency": "usd", "unit": "second", "perSecond": {"720p": 0.106, "1080p": 0.2}, "minBilledSeconds": 10, "musicAddOn": 0.1, "examples": []},
         }
     ],
@@ -114,22 +119,8 @@ MODELS = {
     "tool": [
         {"id": "upscale", "object": "model", "type": "tool", "name": "Upscale", "factors": [2, 4], "paused": False, "pricing": {"currency": "usd", "unit": "image", "byOutputMegapixels": [{"upToMegapixels": 24, "amount": 0.05}]}},
         {"id": "remove-background", "object": "model", "type": "tool", "name": "Remove background", "paused": False, "pricing": {"currency": "usd", "unit": "image", "perImage": 0.024}},
-        {"id": "inpaint", "object": "model", "type": "tool", "name": "Inpaint", "maxCount": 4, "paused": False, "pricing": {"currency": "usd", "unit": "megapixel per image", "perMegapixel": 0.05}},
     ],
-    "audio": [
-        {
-            "id": "speech-2.8-hd", "object": "model", "type": "audio", "operation": "speech", "name": "Speech 2.8 HD", "maxCharacters": 5000, "emotions": ["happy"],
-            "voices": [{"id": "English_expressive_narrator", "name": "Narrator", "language": "English"}], "pricing": {"currency": "usd", "unit": "1000 characters", "per1000Characters": 0.13},
-        },
-        {
-            "id": "voice-change", "object": "model", "type": "audio", "operation": "voice-change", "name": "Voice changer", "maxDurationSeconds": 300,
-            "voices": [{"id": "Rachel", "name": "Rachel", "description": "calm"}], "pricing": {"currency": "usd", "unit": "started minute", "perMinute": 0.39},
-        },
-        {
-            "id": "translate", "object": "model", "type": "audio", "operation": "translate", "name": "Translate", "maxDurationSeconds": 180,
-            "languages": [{"code": "es", "name": "Spanish"}], "pricing": {"currency": "usd", "unit": "minute", "perMinute": 0.2},
-        },
-    ],
+    "audio": [],
     "swap": [
         {"id": "framera-swap", "object": "model", "type": "swap", "name": "Swap", "minDurationSeconds": 3, "maxDurationSeconds": 14, "pricing": {"currency": "usd", "unit": "clip", "examples": [{"durationSeconds": 5, "amount": 0.5}]}}
     ],
@@ -203,7 +194,9 @@ class FakeAPI:
             rest = {k: v for k, v in body.items() if k not in ("product", "operation", "body")}
             if nested is not None and rest:
                 return err(400, "invalid_request", "Send the request either as `body` or beside `product`, not both")
-            if product in ("tool", "audio") and not operation:
+            if operation in REMOVED_ROUTES.values():
+                return err(410, "feature_removed", f"{operation} is no longer offered.")
+            if product == "tool" and not operation:
                 return err(400, "invalid_request", "operation must be one of: ...")
             create = nested if nested is not None else rest
             if product == "ugc" and not isinstance((create.get("product") or {}).get("images"), list):
@@ -218,6 +211,8 @@ class FakeAPI:
         if path == "/v1/quotes/image":
             return send(200, {"object": "quote", "type": "image", "product": "image", "model": body["model"], "price": {"amount": 0.2, "currency": "usd"}, "credits": 4})
 
+        if path in REMOVED_ROUTES and method == "POST":
+            return err(410, "feature_removed", f"{REMOVED_ROUTES[path]} is no longer offered.")
         if path in CREATE_ROUTES and method == "POST":
             if not request.headers.get("idempotency-key"):
                 return err(400, "invalid_request", "no idempotency key")
@@ -242,8 +237,6 @@ class FakeAPI:
                 settings["operation"] = operation
             if type_ == "ugc":
                 settings["script"] = "Hi, try this."
-            if operation == "translate":
-                settings.update({"transcript": "Hello and welcome to the show.", "translation": "Hola.", "sourceLanguage": "English", "durationSeconds": 12})
             return send(201, make_job("job_new", type_, "queued", metadata=(body or {}).get("metadata", {}), **settings))
 
         if path == "/v1/uploads" and method == "POST":

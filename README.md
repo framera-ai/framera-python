@@ -16,19 +16,18 @@
 **Highest quality, lowest price.** You pay per request from a prepaid balance, with no plans and no seats, and a request that fails is never charged. See every price at [developer.framera.ai/pricing](https://developer.framera.ai/pricing).
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/framera-ai/framera-python/main/.github/assets/framera-api-products.jpg" alt="Everything you can make with the Framera AI API: films, picture to video, talking avatars, UGC ads, images, voice and audio, swap and image tools" width="100%">
+  <img src="https://raw.githubusercontent.com/framera-ai/framera-python/main/.github/assets/framera-api-products.jpg" alt="Everything you can make with the Framera AI API: films, picture to video, talking avatars, UGC ads, images, swap and image tools" width="100%">
 </p>
 
 | What you can make | What it does |
 |---|---|
 | **Films** | Up to a minute from one prompt, with dialogue, sound and music |
-| **Picture to video** | Bring any image to life, with an optional last frame |
-| **Talking avatars** | A photo and a script or voice, lips in sync |
+| **Picture to video** | Bring any image to life |
+| **Talking avatars** | A photo and a script in a preset voice, or your own recording, lips in sync |
 | **UGC ads** | Product ads with the script written for you |
 | **Images** | Leading image models in one call |
-| **Voice and audio** | Text to speech, voice changer and translation |
 | **Swap** | Put a person into any video clip |
-| **Image tools** | Upscale, remove backgrounds and inpaint |
+| **Image tools** | Upscale and remove backgrounds |
 
 ```bash
 pip install framera
@@ -111,7 +110,7 @@ Every create also takes:
 - `idempotency_key`: see [Retries and idempotency](#retries-and-idempotency);
 - `extra_body`: extra JSON fields to send as they are.
 
-Wherever a request takes a file (`image`, `audio`, `video`, `mask`, references…) pass a public https URL or an `upload_…` id from `client.uploads.upload`.
+Wherever a request takes a file (`image`, `audio`, `video`, references…) pass a public https URL or an `upload_…` id from `client.uploads.upload`.
 
 ## Everything you can call
 
@@ -129,10 +128,8 @@ Wherever a request takes a file (`image`, `audio`, `video`, `mask`, references�
   `POST /v1/ugc`: a UGC-style product ad, script included
 - `images.create(...)`  
   `POST /v1/images`
-- `tools.upscale(...)`, `tools.remove_background(...)`, `tools.inpaint(...)`  
-  `POST /v1/tools/upscale`, `/remove-background`, `/inpaint`
-- `audio.speech(...)`, `audio.voice_change(...)`, `audio.translate(...)`  
-  `POST /v1/audio/speech`, `/voice-change`, `/translate`
+- `tools.upscale(...)`, `tools.remove_background(...)`  
+  `POST /v1/tools/upscale`, `/remove-background`
 - `swap.create(...)`  
   `POST /v1/swap`: put a person into a video
 - `uploads.create(...)`, `uploads.upload(file)`  
@@ -158,7 +155,7 @@ All products return the same shape, with the settings you sent echoed on it:
 {
     "id": "3f6c2a8e-…",          # a UUID
     "object": "job",
-    "type": "video",            # video | avatar | ugc | image | tool | audio | swap
+    "type": "video",            # video | avatar | ugc | image | tool | swap
     "status": "queued",         # queued | running | succeeded | failed | cancelled
     "model": "odyssey-1-ultra",
     "prompt": "…", "durationSeconds": 60, "resolution": "720p", "aspectRatio": "16:9", "sound": True,
@@ -171,7 +168,7 @@ All products return the same shape, with the settings you sent echoed on it:
 }
 ```
 
-Some products add their own fields: tool and audio jobs have `operation` (`upscale`, `remove-background`, `inpaint`, `speech`, `voice-change`, `translate`); UGC jobs have `script`; translations have `transcript`, `translation` and `sourceLanguage`; avatars, voice changes, translations and swaps show the measured `durationSeconds`; upscale and inpaint show the picture's `width` and `height`.
+Some products add their own fields: tool jobs have `operation` (`upscale` or `remove-background`); UGC jobs have `script`; avatars and swaps show the measured `durationSeconds`; upscale shows the picture's `width` and `height`. Older jobs can also come back with `type` `audio`.
 
 `price` is fixed when the job is created, and charged only when it succeeds; a failed or cancelled job costs nothing. `outputs[i]["url"]` is a signed link valid for an hour (`expiresAt`). Save the file to your own storage, or call `jobs.get(id)` again for a fresh link.
 
@@ -179,15 +176,15 @@ Some products add their own fields: tool and audio jobs have `operation` (`upsca
 
 ```python
 models = client.models.list()
-# {"object": "list", "video": [...], "avatar": [...], "ugc": [...], "image": [...], "tool": [...], "audio": [...], "swap": [...]}
+# {"object": "list", "video": [...], "avatar": [...], "ugc": [...], "image": [...], "tool": [...], "audio": [], "swap": [...]}
 print(models["video"][0]["pricing"]["perSecond"])   # price per second by resolution
 for model in models["image"]:
     print(model["id"], model["pricing"]["perImage"])
 ```
 
-Each model's `pricing` says how it is charged: `perSecond` (films and avatars, with `examples`), `perImage` (images and background removal), `byOutputMegapixels` (upscale), `perMegapixel` (inpaint), `per1000Characters` (speech), `perMinute` (voice changer, translation) or per-clip `examples` (swap, UGC). Read prices from here rather than hard-coding them.
+Each model's `pricing` says how it is charged: `perSecond` (films and avatars, with `examples`), `perImage` (images and background removal), `byOutputMegapixels` (upscale) or per-clip `examples` (swap, UGC). Read prices from here rather than hard-coding them.
 
-Check what a request costs before you start it (a quote only looks up the price; it starts nothing). `quotes.create` takes the create's parameters plus `product`, and `operation` for tools and audio:
+Check what a request costs before you start it (a quote only looks up the price; it starts nothing). `quotes.create` takes the create's parameters plus `product`, and `operation` for tools:
 
 ```python
 quote = client.quotes.create("video", prompt="A lighthouse at dusk", duration_seconds=60, resolution="720p")
@@ -195,7 +192,6 @@ quote = client.quotes.create("video", prompt="A lighthouse at dusk", duration_se
 
 client.quotes.create("image", model="nano-banana-pro", prompt="a poster", size="1k", count=2)
 client.quotes.create("tool", "upscale", image="upload_…", factor=4)
-client.quotes.create("audio", operation="speech", text="Hello there!")
 
 # A UGC create has its own `product` field, so pass its body as `body`:
 client.quotes.create("ugc", body={"product": {"name": "Cloud Mug", "images": ["upload_…"]}, "duration_seconds": 30})
@@ -203,7 +199,7 @@ client.quotes.create("ugc", body={"product": {"name": "Cloud Mug", "images": ["u
 
 Either way the SDK sends `{"product", "operation"?, "body": {...createBody}}`; `body` works for every product.
 
-To price a file before you have uploaded it, add its size: `duration_seconds` for an avatar from `audio`, a voice change, a translation or a swap, and `width` / `height` for an upscale or inpaint.
+To price a file before you have uploaded it, add its size: `duration_seconds` for an avatar from `audio` or a swap, and `width` / `height` for an upscale.
 
 ## Videos
 
@@ -230,13 +226,12 @@ client.videos.create(
     },
 )
 
-# image to video, with a closing picture (up to 15 s)
+# image to video: the picture opens the film
 opening = client.uploads.upload("opening.png")
 client.videos.create(
     prompt="The camera pushes in as she turns and smiles.",
     duration_seconds=10,
     image=opening["id"],
-    end_image="https://example.com/closing.png",
 )
 ```
 
@@ -244,12 +239,21 @@ client.videos.create(
 
 A photo that talks: send `script` (read in `voice`), or your own `audio`.
 
+Pick a preset voice for the script from the avatar model in `models.list()`. Each one has an `id`, a `name` and a `language`:
+
+```python
+voices = client.models.list()["avatar"][0]["voices"]
+# [{"id": "English_expressive_narrator", "name": "Expressive Narrator", "language": "English"}, ...]
+spanish = next(v for v in voices if v["language"] == "Spanish")
+client.avatars.create(image="upload_…", script="Hola y bienvenidos.", voice=spanish["id"], language="Spanish")
+```
+
 ```python
 client.avatars.create(
     image="https://example.com/presenter.jpg",
     script="Welcome to our spring collection.",   # up to about 60 seconds of speech
-    voice="English_expressive_narrator",          # the default; voices are in models.list()
-    language="en",
+    voice="English_expressive_narrator",          # the default; any id from the avatar model's voices
+    language="English",
     resolution="1080p",      # "720p" (default) or "1080p"
     music=True,
 )
@@ -271,7 +275,7 @@ ad = client.ugc.create(
     duration_seconds=30,     # 15 (default) or 30
     aspect_ratio="9:16",     # the default
     resolution="720p",       # or "1080p"
-    # script and voice are optional
+    # script and voice are optional; voice takes the same ids as avatars
 )
 print(ad["script"])
 ```
@@ -296,18 +300,7 @@ client.images.create(
 ```python
 client.tools.upscale(image="upload_…", factor=4)          # 2 (default) or 4
 client.tools.remove_background(image="https://example.com/shoe.jpg")
-client.tools.inpaint(image="upload_…", mask="upload_…", prompt="a red scarf", count=2)
 ```
-
-## Audio
-
-```python
-client.audio.speech(text="Hello there!", voice="English_expressive_narrator", language="en", emotion="happy", speed=1.1)
-client.audio.voice_change(audio="upload_…", voice="Rachel")         # a voice from the voice changer's list
-client.audio.translate(video="upload_…", target_language="es")      # or audio=..., voice=...
-```
-
-A translation gives you the translated speech as audio, plus `transcript` and `translation` on the job.
 
 ## Swap
 
@@ -467,6 +460,8 @@ Every failed call raises a `framera.FrameraError` subclass with `status`, `code`
   The key was used before with a different request, or that request is still running
 - **`JobNotCancellableError` (a `ConflictError`)**: status 409, code `job_not_cancellable`  
   The job is no longer queued
+- **`FeatureRemovedError`**: status 410, code `feature_removed`  
+  The product or operation is no longer offered; nothing was started or charged
 - **`ContentRefusedError`**: status 422, code `content_refused`  
   The request breaks the use rules
 - **`RateLimitError`**: status 429, code `rate_limited`  

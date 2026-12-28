@@ -20,6 +20,7 @@ __all__ = [
     "ConflictError",
     "IdempotencyConflictError",
     "JobNotCancellableError",
+    "FeatureRemovedError",
     "ContentRefusedError",
     "RateLimitError",
     "ModelPausedError",
@@ -114,6 +115,10 @@ class JobNotCancellableError(ConflictError):
     """409 ``job_not_cancellable``: only a queued job can be cancelled."""
 
 
+class FeatureRemovedError(FrameraError):
+    """410 ``feature_removed``: this product or operation is no longer offered. Nothing was started or charged."""
+
+
 class ContentRefusedError(FrameraError):
     """422 ``content_refused``: the request breaks the use rules."""
 
@@ -163,6 +168,7 @@ _BY_CODE: Dict[str, Type[FrameraError]] = {
     "not_found": NotFoundError,
     "idempotency_conflict": IdempotencyConflictError,
     "job_not_cancellable": JobNotCancellableError,
+    "feature_removed": FeatureRemovedError,
     "content_refused": ContentRefusedError,
     "rate_limited": RateLimitError,
     "model_paused": ModelPausedError,
@@ -176,6 +182,7 @@ _BY_STATUS: Dict[int, Type[FrameraError]] = {
     403: PermissionDeniedError,
     404: NotFoundError,
     409: ConflictError,
+    410: FeatureRemovedError,
     422: ContentRefusedError,
     429: RateLimitError,
 }

@@ -13,7 +13,6 @@ __all__ = [
     "JobType",
     "JobStatus",
     "ToolOperation",
-    "AudioOperation",
     "Operation",
     "EventType",
     "PermissionDeniedReason",
@@ -23,6 +22,7 @@ __all__ = [
     "Job",
     "ListPage",
     "ModelPricing",
+    "ModelVoice",
     "Model",
     "ModelList",
     "Quote",
@@ -41,12 +41,12 @@ __all__ = [
     "UgcProduct",
 ]
 
-Product = Literal["video", "avatar", "ugc", "image", "tool", "audio", "swap"]
-JobType = Product
+Product = Literal["video", "avatar", "ugc", "image", "tool", "swap"]
+# "audio": past jobs only (audio is no longer offered).
+JobType = Literal["video", "avatar", "ugc", "image", "tool", "audio", "swap"]
 JobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
-ToolOperation = Literal["upscale", "remove-background", "inpaint"]
-AudioOperation = Literal["speech", "voice-change", "translate"]
-Operation = Literal["upscale", "remove-background", "inpaint", "speech", "voice-change", "translate"]
+ToolOperation = Literal["upscale", "remove-background"]
+Operation = ToolOperation
 # "job.succeeded" | "job.failed" | "job.cancelled" | "balance.low" | "balance.topped_up"
 # | "balance.recharge_failed" | "webhook.test"; endpoints also take "*".
 EventType = str
@@ -60,6 +60,7 @@ class Price(TypedDict):
 
 
 class Output(TypedDict):
+    #: "audio": past jobs only.
     type: Literal["video", "image", "audio"]
     #: A signed link valid for an hour. Fetch the job again for a fresh one.
     url: Optional[str]
@@ -92,17 +93,18 @@ class Job(_JobBase, total=False):
     Job ids are UUIDs.
     """
 
-    operation: Operation
+    #: Tool jobs: ``upscale`` or ``remove-background`` (past jobs may show an operation no longer offered).
+    operation: str
     prompt: str
     durationSeconds: float
     resolution: str
     aspectRatio: str
+    sound: bool
     width: int
     height: int
+    voice: str
+    #: UGC jobs: the script we wrote, or the one you sent.
     script: str
-    transcript: str
-    translation: str
-    sourceLanguage: str
 
 
 class ListPage(TypedDict):
@@ -124,9 +126,14 @@ class ModelPricing(TypedDict, total=False):
     #: Images: by size. Background removal: one number.
     perImage: Union[Dict[str, float], float]
     byOutputMegapixels: List[Dict[str, float]]
-    perMegapixel: float
-    per1000Characters: float
-    perMinute: float
+
+
+class ModelVoice(TypedDict):
+    """A preset voice on the avatar model: send its ``id`` as ``voice`` with a ``script``."""
+
+    id: str
+    name: str
+    language: str
 
 
 class _ModelBase(TypedDict):
@@ -139,14 +146,12 @@ class _ModelBase(TypedDict):
 
 class Model(_ModelBase, total=False):
     paused: bool
-    operation: AudioOperation
     modes: List[str]
     resolutions: List[str]
     aspectRatios: List[str]
     durations: List[int]
     maxDurationSeconds: int
     minDurationSeconds: int
-    endImageMaxSeconds: int
     minBilledSeconds: int
     sound: bool
     music: bool
@@ -155,9 +160,8 @@ class Model(_ModelBase, total=False):
     maxCount: int
     maxReferences: int
     factors: List[int]
-    maxCharacters: int
-    emotions: List[str]
-    voices: List[Dict[str, str]]
+    #: Avatar: the preset voices a script can be read in (also usable as ``voice`` on UGC ads).
+    voices: List[ModelVoice]
     languages: List[Dict[str, str]]
 
 
@@ -170,7 +174,8 @@ class ModelList(TypedDict):
     ugc: List[Model]
     image: List[Model]
     tool: List[Model]
-    audio: List[Model]
+    #: Always empty: audio is no longer offered.
+    audio: List[Any]
     swap: List[Model]
 
 
@@ -182,6 +187,7 @@ class _QuoteBase(TypedDict):
 
 
 class Quote(_QuoteBase, total=False):
+    #: Tool quotes.
     operation: Operation
 
 

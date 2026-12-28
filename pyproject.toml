@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "framera"
 dynamic = ["version"]
-description = "Framera API for Python: AI films, avatar videos, UGC ads, images, audio, tools and swaps from your own app."
+description = "Framera API for Python: AI films, avatar videos, UGC ads, images, tools and swaps from your own app."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

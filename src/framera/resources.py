@@ -78,24 +78,24 @@ class _Resource:
 
 class Models(_Resource, Generic[_R]):
     def list(self) -> _R:
-        """Every model, grouped by product (video, avatar, ugc, image, tool, audio, swap), with its
-        settings and ``pricing``."""
+        """Every model, grouped by product (video, avatar, ugc, image, tool, swap), with its
+        settings and ``pricing``. The avatar model's ``voices`` are the preset voices a script can
+        be read in. ``audio`` is always an empty list: audio is no longer offered."""
         return cast(_R, self._t.request("GET", "/v1/models"))
 
 
 class Quotes(_Resource, Generic[_R]):
     def create(self, product: Product, operation: Optional[Operation] = None, *, body: Optional[Mapping[str, Any]] = None, **params: Any) -> _R:
         """What a request would cost without starting it: the create's parameters plus ``product``,
-        and ``operation`` for ``tool`` (upscale, remove-background, inpaint) and ``audio`` (speech,
-        voice-change, translate).
+        and ``operation`` for ``tool`` (upscale, remove-background).
 
         Pass the create's parameters as keywords, or as ``body`` (a dict). A UGC create has its own
         ``product`` field, so a UGC quote passes ``body``. Either way the SDK sends
         ``{ product, operation?, body: { ...createBody } }``.
 
         Keyword names may be snake_case (``duration_seconds``) or the API's camelCase. To price a
-        file you have not uploaded yet, add ``duration_seconds`` (avatar from audio, voice change,
-        translate, swap) or ``width`` / ``height`` (upscale, inpaint).
+        file you have not uploaded yet, add ``duration_seconds`` (avatar from audio, swap) or
+        ``width`` / ``height`` (upscale).
         """
         loose = strip_none({_camel(k): v for k, v in params.items()})
         nested = strip_none({_camel(k): v for k, v in (body if body is not None else loose).items()})
@@ -125,7 +125,6 @@ class Videos(_Resource, Generic[_R]):
         aspect_ratio: Optional[str] = None,
         sound: Optional[bool] = None,
         image: Optional[str] = None,
-        end_image: Optional[str] = None,
         references: Optional[VideoReferences] = None,
         webhook_url: Optional[str] = None,
         metadata: Optional[Mapping[str, str]] = None,
@@ -135,7 +134,7 @@ class Videos(_Resource, Generic[_R]):
         """Text-to-video, or image-to-video when you pass ``image`` (a URL or ``upload_…`` id).
 
         ``model`` defaults to ``odyssey-1-ultra``; ``duration_seconds`` is 5 to 60 in steps of 5;
-        ``end_image`` needs ``image`` and at most 15 s; ``references`` are for films from text only.
+        ``references`` are for films from text only.
         """
         body = {
             "model": model,
@@ -145,7 +144,6 @@ class Videos(_Resource, Generic[_R]):
             "aspectRatio": aspect_ratio,
             "sound": sound,
             "image": image,
-            "endImage": end_image,
             "references": references,
         }
         return cast(_R, self._create("/v1/videos", body, webhook_url, metadata, idempotency_key, extra_body))
@@ -171,8 +169,9 @@ class Avatars(_Resource, Generic[_R]):
         extra_body: Optional[Mapping[str, Any]] = None,
     ) -> _R:
         """A photo that talks: ``script`` (read in ``voice``, default ``English_expressive_narrator``),
-        or your own ``audio``. ``resolution`` 720p or 1080p. ``duration_seconds`` prices ``audio``
-        in a quote without reading it."""
+        or your own ``audio``, not both. ``voice`` is an ``id`` from the avatar model's ``voices`` in
+        ``models.list()``, or one of your own cloned voices. ``resolution`` 720p or 1080p.
+        ``duration_seconds`` prices ``audio`` in a quote without reading it."""
         body = {
             "model": model,
             "image": image,
@@ -209,6 +208,7 @@ class Ugc(_Resource, Generic[_R]):
 
         ``product`` is ``{"name", "description"?, "images": [1 to 4]}``. With ``avatar`` (a photo) it is
         a talking ad; without, a video of the first product picture. ``duration_seconds`` 15 or 30.
+        ``voice`` is an ``id`` from the avatar model's ``voices`` in ``models.list()``.
         """
         body = {
             "product": dict(product),
@@ -270,76 +270,6 @@ class Tools(_Resource, Generic[_R]):
         extra_body: Optional[Mapping[str, Any]] = None,
     ) -> _R:
         return cast(_R, self._create("/v1/tools/remove-background", {"image": image}, webhook_url, metadata, idempotency_key, extra_body))
-
-    def inpaint(
-        self,
-        *,
-        image: str,
-        mask: str,
-        prompt: str,
-        count: Optional[int] = None,
-        width: Optional[int] = None,
-        height: Optional[int] = None,
-        webhook_url: Optional[str] = None,
-        metadata: Optional[Mapping[str, str]] = None,
-        idempotency_key: Optional[str] = None,
-        extra_body: Optional[Mapping[str, Any]] = None,
-    ) -> _R:
-        """``mask`` is white where the picture should change; ``count`` 1 to 4."""
-        body = {"image": image, "mask": mask, "prompt": prompt, "count": count, "width": width, "height": height}
-        return cast(_R, self._create("/v1/tools/inpaint", body, webhook_url, metadata, idempotency_key, extra_body))
-
-
-class Audio(_Resource, Generic[_R]):
-    def speech(
-        self,
-        *,
-        text: str,
-        voice: Optional[str] = None,
-        language: Optional[str] = None,
-        emotion: Optional[str] = None,
-        speed: Optional[float] = None,
-        webhook_url: Optional[str] = None,
-        metadata: Optional[Mapping[str, str]] = None,
-        idempotency_key: Optional[str] = None,
-        extra_body: Optional[Mapping[str, Any]] = None,
-    ) -> _R:
-        """``voice`` defaults to ``English_expressive_narrator``; ``speed`` 0.5 to 2."""
-        body = {"text": text, "voice": voice, "language": language, "emotion": emotion, "speed": speed}
-        return cast(_R, self._create("/v1/audio/speech", body, webhook_url, metadata, idempotency_key, extra_body))
-
-    def voice_change(
-        self,
-        *,
-        audio: str,
-        voice: str,
-        duration_seconds: Optional[float] = None,
-        webhook_url: Optional[str] = None,
-        metadata: Optional[Mapping[str, str]] = None,
-        idempotency_key: Optional[str] = None,
-        extra_body: Optional[Mapping[str, Any]] = None,
-    ) -> _R:
-        """``voice`` from the voice changer's list in ``models.list()``."""
-        body = {"audio": audio, "voice": voice, "durationSeconds": duration_seconds}
-        return cast(_R, self._create("/v1/audio/voice-change", body, webhook_url, metadata, idempotency_key, extra_body))
-
-    def translate(
-        self,
-        *,
-        target_language: str,
-        audio: Optional[str] = None,
-        video: Optional[str] = None,
-        voice: Optional[str] = None,
-        duration_seconds: Optional[float] = None,
-        webhook_url: Optional[str] = None,
-        metadata: Optional[Mapping[str, str]] = None,
-        idempotency_key: Optional[str] = None,
-        extra_body: Optional[Mapping[str, Any]] = None,
-    ) -> _R:
-        """Send ``audio`` or ``video``; the result is the translated speech as audio, and the job has
-        ``transcript``, ``translation`` and ``sourceLanguage``."""
-        body = {"audio": audio, "video": video, "targetLanguage": target_language, "voice": voice, "durationSeconds": duration_seconds}
-        return cast(_R, self._create("/v1/audio/translate", body, webhook_url, metadata, idempotency_key, extra_body))
 
 
 class Swap(_Resource, Generic[_R]):
@@ -655,7 +585,6 @@ __all__ = [
     "Ugc",
     "Images",
     "Tools",
-    "Audio",
     "Swap",
     "BalanceResource",
     "Jobs",

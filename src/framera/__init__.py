@@ -1,4 +1,4 @@
-"""Framera API client for Python: films, avatars, UGC ads, images, audio, tools and swaps.
+"""Framera API client for Python: films, avatars, UGC ads, images, tools and swaps.
 
     from framera import Framera
 
@@ -17,6 +17,7 @@ from ._errors import (
     AuthenticationError,
     ConflictError,
     ContentRefusedError,
+    FeatureRemovedError,
     FrameraError,
     IdempotencyConflictError,
     InsufficientBalanceError,
@@ -52,6 +53,7 @@ __all__ = [
     "ConflictError",
     "IdempotencyConflictError",
     "JobNotCancellableError",
+    "FeatureRemovedError",
     "ContentRefusedError",
     "RateLimitError",
     "ModelPausedError",

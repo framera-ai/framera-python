@@ -14,7 +14,6 @@ from .resources import (
     AsyncUploads,
     AsyncWebhookEndpoints,
     AsyncWebhooks,
-    Audio,
     Avatars,
     BalanceResource,
     Events,
@@ -66,7 +65,6 @@ class Framera:
         self.ugc: Ugc[Job] = Ugc(t)
         self.images: Images[Job] = Images(t)
         self.tools: Tools[Job] = Tools(t)
-        self.audio: Audio[Job] = Audio(t)
         self.swap: Swap[Job] = Swap(t)
         self.uploads = Uploads(t)
         self.jobs = Jobs(t)
@@ -117,7 +115,6 @@ class AsyncFramera:
         self.ugc: Ugc[Awaitable[Job]] = Ugc(t)
         self.images: Images[Awaitable[Job]] = Images(t)
         self.tools: Tools[Awaitable[Job]] = Tools(t)
-        self.audio: Audio[Awaitable[Job]] = Audio(t)
         self.swap: Swap[Awaitable[Job]] = Swap(t)
         self.uploads = AsyncUploads(t)
         self.jobs = AsyncJobs(t)
